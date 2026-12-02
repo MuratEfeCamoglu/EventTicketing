@@ -5,6 +5,12 @@
 Etkinlik ve bilet rezervasyon API'si. Kullanıcı etkinlik arar, koltuğu 10 dakika tutar, mock ödeme yapar, QR kodlu
 bilet ve e-posta alır.
 
+**🔗 Canlı demo: [event-ticketing-alpha-seven.vercel.app](https://event-ticketing-alpha-seven.vercel.app/)**
+— giriş sayfasındaki demo hesaplardan biriyle tek tıkla girin (müşteri, organizatör, admin; parola `Demo-Passw0rd`).
+Ödeme mock'tur: ödeme ekranında "Başarılı kart" ya da "Reddedilen kart" seçilir, gerçek kart bilgisi istenmez. Sunucu ücretsiz planda çalıştığı için
+15 dk kullanılmazsa uyur; ilk açılış 30–60 sn sürebilir. API: `https://eventticketing-api.onrender.com/api/v1/…`
+(sağlık: [`/health/ready`](https://eventticketing-api.onrender.com/health/ready)).
+
 Projenin amacı, gerçek backend'lerin zor problemlerini çalışan kod ve testlerle göstermek: eşzamanlı koltuk alımı,
 idempotent ödeme, zaman aşımına uğrayan rezervasyon. Mülakattaki "İki kullanıcı aynı koltuğu aynı anda alırsa ne olur?"
 sorusunun cevabı [`CreateReservation.cs`](src/EventTicketing.Api/Features/Reservations/CreateReservation.cs) ve onu
@@ -15,7 +21,7 @@ dosyalarındadır.
 > Durum: **MVP** tamam (ISKELET.md §9, M1–M9); **v2** tamam (Redis + HybridCache, Redis lock, arka plan
 > temizleyicisi, tek komutla yerel çalıştırma); **v3** tamam (EF outbox + RabbitMQ, Notification servisi,
 > OpenTelemetry → Aspire Dashboard, GitHub Actions CI); **bonus** tamam (rate limiting, API sürümleme, health
-> check'ler, k6 yük testi).
+> check'ler, k6 yük testi); **ön yüz** tamam (React web sitesi) ve herkese açık **canlı demo** yayında (W-12).
 
 ## Teknoloji
 
@@ -157,6 +163,15 @@ Tarayıcıda ölçülen (Edge, bu makine): 5.000 koltuklu haritanın açılması
 ### Canlı yayın (Vercel + Render + Neon + CloudAMQP)
 
 Site herkese açık bir demo olarak sürekli yayındadır; bu bilgisayarın açık olması gerekmez.
+
+| | Adres |
+|---|---|
+| Web sitesi (ziyaretçiler bunu kullanır) | https://event-ticketing-alpha-seven.vercel.app/ |
+| API (Render) | https://eventticketing-api.onrender.com/api/v1/… |
+| Sağlık kontrolü | https://eventticketing-api.onrender.com/health/ready |
+| OpenAPI | https://eventticketing-api.onrender.com/openapi/v1.json |
+
+Render adresinin kökü (`/`) bir sayfa değildir, `404` döner; site Vercel adresindedir.
 
 ```
 Ziyaretçi ──► Vercel (web/, statik site) ──/api/*──► Render web servisi (Dockerfile)

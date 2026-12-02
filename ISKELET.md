@@ -1,6 +1,6 @@
 # ISKELET.md — Etkinlik ve Bilet Rezervasyon Sistemi
 
-> Sürüm 1.2 · 2026-10-13 · 1.1: Docker kaldırıldı (K-10) · 1.2: bağımlı servisler Docker Compose ile çalışır (K-10, proje sahibinin kararı)
+> Sürüm 1.3 · 2026-12-02 · 1.1: Docker kaldırıldı (K-10) · 1.2: bağımlı servisler Docker Compose ile çalışır (K-10, proje sahibinin kararı) · 1.3 (2026-12-02): herkese açık canlı demo, Vercel + Render + Neon + CloudAMQP (K-09, K-10, W-12; proje sahibinin kararı)
 >
 > Bu doküman projenin **tek doğruluk kaynağıdır** (ürün, kapsam, mimari, veri modeli, plan).
 > Komutlar ve kod kuralları → `CLAUDE.md`. Agent'ın yetkileri ve çalışma döngüsü → `AGENT.md`.
@@ -201,7 +201,7 @@ Ortak kurallar:
 | SMS/push bildirimi | Yalnız e-posta |
 | Satış raporları, organizatör paneli istatistikleri | Raporlama ayrı bir problem alanı |
 | Çok kiracılılık, çoklu dil (API mesajları İngilizce) | Gereksiz karmaşıklık |
-| API için container imajı (`Dockerfile`), Kubernetes, bulut dağıtımı, üretim ortamı | Yalnız yerel çalıştırma; Docker yalnız bağımlı servisler içindir (K-10) |
+| Kubernetes, çok örnekli/ölçeklenen bulut dağıtımı, gerçek müşterilere açık üretim ortamı | Canlı ortam yalnız herkese açık demodur (W-12); geliştirme yerelde yapılır (K-09, K-10) |
 | Salon koltuk düzenini sonradan değiştirme | Yayımlanmış etkinlik tutarlılığını bozar (AC-04.4) |
 
 ---
@@ -551,6 +551,7 @@ Notlar:
 ├─ .editorconfig
 ├─ .gitignore                   # `dotnet new gitignore` + `.env`
 ├─ compose.yaml                 # bağımlı servisler: PostgreSQL, Redis, Mailpit, RabbitMQ, Aspire Dashboard (K-10)
+├─ Dockerfile, render.yaml      # yalnız canlı demo (W-12); deploy/start.sh süreçleri başlatır
 ├─ LICENSE                      # MIT (V-22)
 ├─ .config/dotnet-tools.json    # dotnet-ef
 ├─ scripts/smoke.sh             # v2
@@ -610,8 +611,8 @@ Notlar:
 | K-06 | Para: `decimal` / `numeric(10,2)`, TRY |
 | K-07 | §5.3 bağımlılık kuralları |
 | K-08 | Gerçek ödeme sağlayıcısı ve gerçek SMTP sunucusu kullanılmaz; e-postalar yalnız Mailpit'e gider |
-| K-09 | Tüm sistem yerel makinede çalışır; bulut hizmeti gerekmez |
-| K-10 | Docker yalnız bağımlı servisler için, kökteki `compose.yaml` ile kullanılır; API ve Notification servisi `dotnet run` ile çalışır, `Dockerfile` yoktur. Testcontainers kullanılmaz: integration testleri compose servislerine (aynı portlar) bağlanır ve kendi geçici veritabanını oluşturur |
+| K-09 | Geliştirme ve testler yerel makinede çalışır; bulut hizmeti gerekmez. Herkese açık demo (W-12) yalnız ücretsiz yönetilen servislerde çalışır: site Vercel, API + Notification Render, PostgreSQL Neon, RabbitMQ CloudAMQP, Redis Render Key Value |
+| K-10 | Docker yalnız bağımlı servisler için, kökteki `compose.yaml` ile kullanılır; API ve Notification servisi geliştirmede `dotnet run` ile çalışır. Kökteki `Dockerfile` yalnız canlı demo (W-12) içindir: API, Notification servisi ve container içi Mailpit tek imajda ayrı süreçlerdir (`deploy/start.sh`, `render.yaml`). Testcontainers kullanılmaz: integration testleri compose servislerine (aynı portlar) bağlanır ve kendi geçici veritabanını oluşturur |
 
 ### 8.1 Onaylı paketler
 
@@ -688,6 +689,7 @@ Plan: `docs/superpowers/plans/2026-10-14-web-frontend.md`.
 - [x] **W-9 Uçtan uca doğrulama ve ekran görüntüleri;** AC-21.5.
 - [x] **W-10 İnternette paylaşım (proje sahibinin talebi, 2026-10-16):** web sitesi Vercel'de, backend bu bilgisayarda; ngrok sabit adresli tünel, `web/vercel.json` yönlendirmesi, `scripts/share.ps1`; tünel arkasında per-IP hız sınırı (AC-20.1) gerçek ziyaretçi IP'siyle.
 - [x] **W-11 Ön yüz cilası (proje sahibinin talebi, 2026-10-16):** W-9 incelemesinde ertelenen küçük sorunlar: ağ hatasında oturum korunur, oturum sekmeler arası eşitlenir, 5xx'te ödeme anahtarı korunur, `/\` dönüş yolu reddedilir, onay penceresi odağı tutar ve geri verir, girişe giderken koltuk seçimi korunur, salon bölümleri yüklenmeden etkinlik kaydedilmez, QR object URL sızıntısı giderilir.
+- [x] **W-12 Canlı demo (proje sahibinin talebi, 2026-12-02):** bilgisayar kapalıyken de çalışan herkese açık demo: kök `Dockerfile` (API + Notification + container içi Mailpit), `deploy/start.sh`, `render.yaml` (Render web servisi + Key Value), Neon PostgreSQL, CloudAMQP RabbitMQ, `web/vercel.json` Render'a yönlenir; demo parolası `web/.env.production`; hız sınırı özel ağdaki yük dengeleyicinin `X-Forwarded-For`'una güvenir (AC-20.1).
 
 ---
 

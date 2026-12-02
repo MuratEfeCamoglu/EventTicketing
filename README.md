@@ -29,7 +29,7 @@ Compose ile çalışır; API `dotnet run` ile.
 
 Her komut **proje kökünde**, **PowerShell**'de çalışır; Docker Desktop açık olmalıdır. Ayrıntılar aşağıdaki bölümlerde.
 
-**Başlatma** — her `dotnet run` / `npm` / `ngrok` komutu kendi penceresinde açık kalır:
+**Başlatma** — her `dotnet run` / `npm` komutu kendi penceresinde açık kalır:
 
 ```powershell
 # 1) Docker servisleri: PostgreSQL, Redis, RabbitMQ, Mailpit, Aspire Dashboard (hazır olana kadar bekler)
@@ -44,12 +44,9 @@ dotnet run --project src/EventTicketing.Notifications
 # 4) Web sitesini bu bilgisayarda açmak için — 3. pencere (http://localhost:5173)
 cd web; npm run dev
 
-# 5) Siteyi internette paylaşmak için — 4. pencere (Vercel'deki site buna bağlanır)
-ngrok http 8080 --url https://handling-treading-molasses.ngrok-free.dev
 ```
 
-İnternette paylaşım için 1–3 ve 5. adımları tek komutla yapan betik:
-`./scripts/share.ps1 -Domain handling-treading-molasses.ngrok-free.dev`
+Canlı site için bu adımlar gerekmez: Vercel + Render'da sürekli yayındadır (bkz. "Canlı yayın").
 
 **Kontrol:**
 
@@ -58,13 +55,11 @@ docker compose ps                                   # hepsi "running" / "healthy
 curl.exe http://localhost:8080/health/ready         # "Healthy" ise API hazır
 ```
 
-**Durdurma** — önce açık pencerelerde `Ctrl+C` (ilk olarak ngrok: internete açılan kapı odur), sonra:
+**Durdurma** — önce açık pencerelerde `Ctrl+C`, sonra:
 
 ```powershell
 docker compose stop      # veriler kalır; tekrar başlatınca her şey olduğu gibi gelir
 ```
-
-Yalnız Docker'ı kapatmak yetmez: API ve ngrok açık kalırsa site internetten açılır ama hata verir.
 
 ### Önkoşullar
 
@@ -159,35 +154,64 @@ Giriş ekranındaki **Demo hesapları** ile müşteri, organizatör ya da admin 
 Tarayıcıda ölçülen (Edge, bu makine): 5.000 koltuklu haritanın açılması ~1,2 sn (masaüstü) / ~1,5 sn (telefon
 öykünmesi; veri indirme dahil), koltuk seçme tepkisi ~160 ms. 360 px genişlikte hiçbir sayfa yatay taşmaz.
 
-### Siteyi internette paylaşma (Vercel + ngrok)
+### Canlı yayın (Vercel + Render + Neon + CloudAMQP)
 
-Web sitesi Vercel'de yayınlanır; backend (API, Notification servisi, Docker servisleri) bu bilgisayarda çalışır ve
-ngrok tüneliyle sabit bir adresten internete açılır. Vercel'deki site `/api` isteklerini `web/vercel.json`'daki
-yönlendirmeyle bu adrese iletir (aynı adres üzerinden; CORS gerekmez). **Site yalnız bu bilgisayar açıkken ve aşağıdaki
-betik çalışırken çalışır**; tünel kapalıyken site açılır ama veri gelmez.
+Site herkese açık bir demo olarak sürekli yayındadır; bu bilgisayarın açık olması gerekmez.
 
-Bir kez yapılır:
-1. ngrok hesabı açın, `ngrok config add-authtoken <token>` çalıştırın, panelde ücretsiz sabit alan adınızı alın ve
-   `web/vercel.json`'daki `destination` adresine yazın (şu an `handling-treading-molasses.ngrok-free.dev`).
-2. Vercel'de **Add New → Project** ile bu GitHub reposunu içe aktarın; **Root Directory** = `web` (Vite, `npm run build`,
-   çıktı `dist` `vercel.json`'dan gelir). Sonraki her `main` push'unda site kendiliğinden güncellenir.
-
-Paylaşmak istediğiniz her seferde (PowerShell, proje kökünde; Docker Desktop açık):
-
-```powershell
-./scripts/share.ps1 -Domain handling-treading-molasses.ngrok-free.dev
+```
+Ziyaretçi ──► Vercel (web/, statik site) ──/api/*──► Render web servisi (Dockerfile)
+                                                     ├─ API            ──► Neon PostgreSQL
+                                                     ├─ Notification   ──► CloudAMQP RabbitMQ
+                                                     └─ Mailpit (yalnız container içi)
+                                                     API ──► Render Key Value (Redis)
 ```
 
-Betik Docker servislerini, Notification servisini ve API'yi başlatır, API hazır olunca tüneli açar. Tünel penceresini
-kapatınca paylaşım biter. Gelen istekler `http://127.0.0.1:4040` adresinde izlenebilir.
+- **Vercel** web sitesini sunar ve `/api` isteklerini `web/vercel.json`'daki yönlendirmeyle Render'a iletir (aynı
+  adres; CORS gerekmez).
+- **Render** kökteki `Dockerfile`'dan tek bir imaj derler: API, Notification servisi ve Mailpit aynı container'da
+  ayrı süreçler olarak çalışır (`deploy/start.sh`). Ücretsiz planda tek web servisi olduğu için birlikte
+  paketlenirler; birbirleriyle yine yalnız RabbitMQ ve SMTP üzerinden konuşurlar. Biri durursa container yeniden başlar.
+- E-postalar container içindeki Mailpit'e gider, dışarıya hiçbir e-posta çıkmaz (K-08). Biletler ve QR kodları
+  sitede **Biletlerim** sayfasında görünür.
+- Veritabanı Neon'da (ücretsiz, kalıcı), RabbitMQ CloudAMQP'de (ücretsiz *Little Lemur*), Redis Render Key Value'da.
+  Redis yalnız önbellek ve kilittir; erişilemezse akış veritabanı korumasıyla sürer (§5.4).
+- Migration'lar ve demo verisi container her açıldığında uygulanır (zaten varsa atlanır).
 
-Notlar:
-- Ön yüz her istekte `ngrok-skip-browser-warning` başlığını gönderir; ngrok'un ücretsiz katmanı bu başlık olmadan
-  tarayıcı isteklerine API yerine bir uyarı sayfası döndürür.
-- Tünelden gelen isteklerde giriş/kayıt hız sınırı, `X-Forwarded-For`'daki gerçek ziyaretçi IP'sine göre uygulanır
-  (yalnız tünel ajanından, yani loopback'ten gelen başlığa güvenilir).
-- Bu bir demo paylaşımıdır: demo hesapların (admin dahil) parolaları giriş sayfasında görünür ve veriler bu
-  bilgisayardaki Docker veritabanındadır. Tünel yalnız API'yi (8080) açar; diğer servisler dışarıya kapalıdır.
+**Bir kez yapılır** (hepsi tarayıcıdan, ücretsiz):
+
+1. **Neon** (neon.tech): proje açın (bölge: Frankfurt). *Connection string* olarak **pooler olmayan** (adında
+   `-pooler` geçmeyen) adresi alın ve Npgsql biçimine çevirin:
+   `Host=<ep-....neon.tech>;Database=neondb;Username=<kullanıcı>;Password=<parola>;SSL Mode=Require;GSS Encryption Mode=Disable`
+2. **CloudAMQP** (cloudamqp.com): *Little Lemur* (ücretsiz) RabbitMQ örneği açın (bölge: Frankfurt) ve
+   **AMQP URL**'yi kopyalayın (`amqps://kullanıcı:parola@....rmq.cloudamqp.com/vhost`).
+3. **Render** (render.com): GitHub ile giriş yapın → **New → Blueprint** → bu repoyu seçin. Render kökteki
+   `render.yaml`'ı okur ve iki şey sorar: `ConnectionStrings__Postgres` (1. adım) ve `ConnectionStrings__RabbitMq`
+   (2. adım). JWT anahtarını Render kendisi üretir; hiçbir gizli değer repoya yazılmaz.
+   İlk derleme ~5 dk sürer. Bitince `https://<servis>.onrender.com/health/ready` → `Healthy` olmalı.
+4. Render'ın verdiği adres `https://eventticketing-api.onrender.com` değilse `web/vercel.json`'daki `destination`'ı
+   bu adresle değiştirip `main`'e gönderin.
+5. **Vercel**: proje zaten bağlıysa (W-10) bir şey gerekmez; değilse **Add New → Project** → bu repo,
+   **Root Directory** = `web`. `main`'e her push'ta site ve Render servisi kendiliğinden güncellenir.
+
+**Bilinmesi gerekenler:**
+
+- Ücretsiz Render servisi 15 dk istek almazsa uyur; uyandıktan sonraki **ilk istek 30–60 sn** sürebilir, sonrası
+  normaldir. Sürekli uyanık tutmak için Render'ın ücretli planı (Starter) seçilebilir; `render.yaml`'da `plan: starter`.
+- Bu bir demo: demo hesapların (admin dahil) parolası `Demo-Passw0rd` giriş sayfasında görünür
+  (`web/.env.production` ve `render.yaml` aynı değeri taşır). Ziyaretçiler veriyi değiştirebilir; sıfırlamak için Neon'da
+  veritabanını silip yeniden oluşturun ve Render'da **Manual Deploy → Restart** yapın.
+- Giriş/kayıt hız sınırı, Render'ın yük dengeleyicisinden (özel ağ adresi) gelen `X-Forwarded-For`'daki gerçek
+  ziyaretçi IP'sine göre uygulanır.
+- Loglar: Render panelinde servisin **Logs** sekmesi.
+- Imajı yerelde denemek için: `docker build -t eventticketing .` ve şu ortam değişkenleriyle `docker run`
+  (`ConnectionStrings__Postgres`, `ConnectionStrings__RabbitMq`, `REDIS_HOST`, `Jwt__SigningKey`, `Seed__*`).
+
+### Bilgisayardan geçici paylaşım (ngrok, W-10)
+
+Canlı yayından önce kullanılan yöntem: backend bu bilgisayarda çalışır ve ngrok ile açılır. Kullanmak için
+`web/vercel.json`'daki `destination`'ı ngrok adresine (`https://handling-treading-molasses.ngrok-free.dev/api/:path*`)
+geri alıp `./scripts/share.ps1 -Domain handling-treading-molasses.ngrok-free.dev` çalıştırın. Ön yüz her istekte
+`ngrok-skip-browser-warning` başlığını gönderir; tünelde hız sınırı yine gerçek ziyaretçi IP'sine göre uygulanır.
 
 ### Notification servisi (v3)
 

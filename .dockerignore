@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/TestResults/
+**/node_modules/
+.git/
+.github/
+docs/
+tests/
+web/
+*.md
+!src/**

@@ -6,7 +6,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://handling-treading-molasses.ngrok-free.dev/api/:path*"
+      "destination": "https://eventticketing-api.onrender.com/api/:path*"
     },
     {
       "source": "/(.*)",

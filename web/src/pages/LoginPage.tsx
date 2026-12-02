@@ -7,7 +7,8 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Field, TextInput } from '../ui/Field';
 
-const DEMO_PASSWORD = 'Dev-only-Passw0rd';
+// The seeded demo password: the local `dev-only-` value, or the public demo site's value from `.env.production` (W-12).
+const DEMO_PASSWORD: string = import.meta.env.VITE_DEMO_PASSWORD || 'Dev-only-Passw0rd';
 const demoAccounts = [
   { email: 'customer@example.com', label: 'Müşteri', description: 'Bilet al, öde, QR gör', icon: UserRound },
   { email: 'organizer@example.com', label: 'Organizatör', description: 'Etkinlik oluştur ve yayımla', icon: Store },

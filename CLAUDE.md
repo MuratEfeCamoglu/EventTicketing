@@ -7,7 +7,7 @@ QR'lı bilet ve e-posta alır. Odak; eşzamanlı koltuk alımı, ödeme akışı
 - Agent yetkileri, görev döngüsü, "bitti" tanımı → **AGENT.md**
 - Bu dosya: yığın, komutlar, kod ve çalışma kuralları.
 
-**Durum:** MVP, v2, v3 ve bonus tamam; sıradaki görev ISKELET.md §9'daki ilk işaretsiz kutu. Aşama etiketi olan komutlar
+**Durum:** MVP, v2, v3, bonus ve ön yüz (W-1…W-12) tamam; sıradaki görev ISKELET.md §9'daki ilk işaretsiz kutu. Aşama etiketi olan komutlar
 o aşamadan itibaren çalışır.
 
 ## Teknoloji yığını
@@ -16,7 +16,8 @@ o aşamadan itibaren çalışır.
 - FluentValidation, ProblemDetails + `IExceptionHandler`, Serilog
 - v2: Redis 7 (`HybridCache`, distributed lock), `BackgroundService` sweeper, tek komutla yerel çalıştırma
 - v3: RabbitMQ 4 + MassTransit 8.x (EF outbox), Notification Worker, OpenTelemetry → Aspire Dashboard, GitHub Actions
-- Bağımlı servisler `compose.yaml` ile Docker'da; API `dotnet run` ile çalışır, `Dockerfile` yok (ISKELET K-10)
+- Bağımlı servisler `compose.yaml` ile Docker'da; API `dotnet run` ile çalışır. Kök `Dockerfile` + `render.yaml` yalnız
+  canlı demo içindir (Vercel + Render + Neon + CloudAMQP, ISKELET K-09, K-10, W-12)
 - Test: xUnit v3, compose PostgreSQL'inde geçici test DB'si, Respawn, Shouldly, NSubstitute, `FakeTimeProvider`
 - Paket listesi ve yasaklı paketler: ISKELET §8.1, K-03
 
